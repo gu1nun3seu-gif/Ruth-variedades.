@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruth Variedades | Vitrine Digital</title>
+
+  <!-- Modern font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/feather-icons"></script>
+  <meta name="description" content="Ruth Variedades – Vitrine digital com gestão de produtos via WhatsApp." />
+
+  <style>
+    /* Apply modern font */
+    body { font-family: 'Poppins', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif; }
+
+    /* Theme adjustments: white layout with dark-pink (rose) accents */
+    :root{
+      --accent-600: #be185d; /* rose-700-ish */
+      --accent-700: #9f1239; /* darker rose */
+      --accent-500: #ec4899; /* rose-500 for lighter accents */
+    }
+
+    /* tweak some components that used purple utility classes */
+    .accent-text { color: var(--accent-600); }
+    .accent-bg { background-color: var(--accent-600); }
+    .accent-bg-hover:hover { background-color: var(--accent-700); }
+    .accent-ring:focus { box-shadow: 0 0 0 4px rgba(190,24,93,0.12); outline: none; }
+
+    /* keep a white-first layout */
+    .page-bg { background: #ffffff; }
+
+    /* small UI tweaks */
+    .produto-card { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+    .produto-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.08); }
+    .fade-in { animation: fadeIn 0.5s ease-in; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    .img-preview { width: 100%; max-height: 200px; object-fit: cover; border-radius: 0.5rem; }
+    .small-preview { width: 64px; height: 64px; object-fit: cover; border-radius: 0.5rem; }
+
+    /* Cart */
+    #cart-button { position: fixed; right: 20px; bottom: 20px; z-index: 60; }
+    #cart-panel { position: fixed; right: 20px; bottom: 80px; width: 360px; max-width: calc(100% - 40px); z-index: 60; display: none; }
+    #cart-panel.open { display: block; }
+    .cart-item img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; }
+    .qty-btn { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }
+    .cart-empty { color: #6b7280; }
+
+    /* Badges and categories */
+    .badge-stock { font-size: 0.85rem; padding: .15rem .5rem; border-radius: .375rem; }
+    .badge-category { font-size: 0.75rem; padding: .12rem .45rem; border-radius: .375rem; background:#fff0f6; color:var(--accent-700); margin-left:6px; border:1px solid rgba(159,18,57,0.06); }
+    .category-filter { display:flex; gap:.5rem; flex-wrap:wrap; justify-content:center; margin-bottom:1rem; }
+    .category-filter button { padding:.4rem .6rem; border-radius:.5rem; border:1px solid transparent; background:#f8fafc; color:var(--accent-700); cursor:pointer; }
+    .category-filter button.active { background:var(--accent-600); color:white; border-color:transparent; }
+
+    /* Accent utility classes for existing markup */
+    .text-rose { color: var(--accent-600) !important; }
+    .bg-rose { background-color: var(--accent-600) !important; }
+    .bg-rose-dark { background-color: var(--accent-700) !important; }
+    .ring-rose { box-shadow: 0 0 0 4px rgba(190,24,93,0.12) !important; }
+
+    /* Make inputs / buttons consistent */
+    input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 4px rgba(190,24,93,0.06); border-color: var(--accent-600); }
+    .btn-accent { background: var(--accent-600); color: white; }
+    .btn-accent:hover { background: var(--accent-700); }
+
+    /* subtle card backgrounds on white page */
+    .card-soft { background: #ffffff; border: 1px solid #f1f5f9; border-radius: .75rem; }
+
+    /* Ensure footer contrast remains dark */
+    footer { background: #111827; color: #d1d5db; }
+  </style>
+</head>
+<body class="page-bg text-gray-800">
+
+<!-- HEADER -->
+<header class="card-soft shadow sticky top-0 z-50">
+  <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+    <h1 class="text-2xl font-bold text-rose">🛍️ Ruth Variedades</h1>
+    <div class="flex gap-3 items-center">
+      <a href="#produtos" class="text-rose hover:text-rose-dark px-3 py-2 rounded-lg hidden md:block">Produtos</a>
+      <a href="https://wa.me/5519995651132" target="_blank" rel="noopener noreferrer" class="bg-rose hover:bg-rose-dark text-white px-4 py-2 rounded-lg flex items-center gap-2 transition">
+        <i data-feather="message-circle"></i> WhatsApp
+      </a>
+
+      <!-- Cart button -->
+      <button id="cart-button" aria-label="Abrir carrinho" class="ml-2 bg-rose hover:bg-rose-dark text-white px-4 py-2 rounded-full shadow flex items-center gap-2">
+        <i data-feather="shopping-cart"></i>
+        <span id="cart-count" class="font-semibold">0</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="bg-white text-gray-800 py-20 text-center">
+  <h2 class="text-4xl md:text-5xl font-bold mb-4">Sua loja de variedades em um só lugar</h2>
+  <p class="text-lg md:text-xl mb-6">Veja os produtos e chame no WhatsApp para comprar</p>
+  <a href="#produtos" class="btn-accent px-6 py-3 rounded-lg font-semibold hover:bg-rose-dark transition inline-block">Ver Vitrine</a>
+</section>
+
+<!-- FILTRO E BUSCA -->
+<section class="container mx-auto px-4 pt-8">
+  <div class="max-w-3xl mx-auto">
+    <div class="flex gap-3">
+      <input 
+        id="busca" 
+        type="text" 
+        placeholder="🔍 Buscar produtos..." 
+        class="flex-1 p-3 border rounded-lg shadow-sm focus:ring-2 focus:ring-rose outline-none"
+        onkeyup="filtrarProdutos()"
+        aria-label="Buscar produtos"
+      />
+    </div>
+
+    <!-- Category filters -->
+    <div id="category-filters" class="category-filter mt-4" role="toolbar" aria-label="Filtros por categoria"></div>
+  </div>
+</section>
+
+<!-- PRODUTOS -->
+<section id="produtos" class="container mx-auto px-4 py-8">
+  <h3 class="text-3xl font-bold mb-6 text-center">Nossos Produtos</h3>
+  <div id="lista-produtos" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6" aria-live="polite"></div>
+  <div id="sem-resultados" class="hidden text-center py-12 text-gray-500" role="status" aria-hidden="true">
+    <i data-feather="search" class="mx-auto mb-4" size="48"></i>
+    <p class="text-xl">Nenhum produto encontrado</p>
+  </div>
+</section>
+
+<!-- INFORMAÇÕES -->
+<section class="bg-rose-50 py-16">
+  <div class="container mx-auto px-4">
+    <h3 class="text-2xl font-bold mb-8 text-center">Por que escolher a Ruth Variedades?</h3>
+    <div class="grid md:grid-cols-3 gap-8">
+      <div class="text-center">
+        <i data-feather="truck" class="mx-auto mb-3 text-rose" size="40"></i>
+        <h4 class="font-semibold mb-2">Entrega Rápida</h4>
+        <p class="text-gray-600">Receba seus produtos com agilidade</p>
+      </div>
+      <div class="text-center">
+        <i data-feather="shield" class="mx-auto mb-3 text-rose" size="40"></i>
+        <h4 class="font-semibold mb-2">Qualidade Garantida</h4>
+        <p class="text-gray-600">Produtos selecionados com cuidado</p>
+      </div>
+      <div class="text-center">
+        <i data-feather="heart" class="mx-auto mb-3 text-rose" size="40"></i>
+        <h4 class="font-semibold mb-2">Atendimento Especial</h4>
+        <p class="text-gray-600">Estamos prontos para ajudar</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LOGIN / ADMIN -->
+<section id="login" class="container mx-auto px-4 py-16">
+  <h3 class="text-2xl font-bold mb-4 text-rose text-center">🔐 Área Administrativa</h3>
+  <div class="bg-white p-6 rounded-xl shadow max-w-md mx-auto">
+    <input id="senha" type="password" placeholder="Senha ADM" class="w-full p-3 border rounded-lg mb-3 focus:ring-2 focus:ring-rose outline-none" onkeypress="if(event.key==='Enter') loginADM()" />
+    <button onclick="loginADM()" class="w-full btn-accent py-3 rounded-lg transition font-semibold">Entrar</button>
+    <p class="text-sm text-gray-500 mt-3">Aviso: autenticação em client-side não é segura. Use apenas para testes locais.</p>
+  </div>
+</section>
+
+<section id="admin" class="container mx-auto px-4 py-16 hidden">
+  <div class="flex justify-between items-center mb-6">
+    <h3 class="text-2xl font-bold">Painel Administrativo</h3>
+    <button onclick="sairADM()" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition">
+      <i data-feather="log-out" class="inline" size="16"></i> Sair
+    </button>
+  </div>
+
+  <div class="bg-white p-6 rounded-xl shadow max-w-xl mb-8">
+    <h4 class="font-bold mb-4 text-lg"><span id="form-title">Adicionar Novo Produto</span></h4>
+
+    <input id="nome" placeholder="Nome do produto" class="w-full p-3 border rounded-lg mb-3 focus:ring-2 focus:ring-rose outline-none" />
+    <input id="preco" placeholder="Preço (ex: R$ 29,90)" class="w-full p-3 border rounded-lg mb-3 focus:ring-2 focus:ring-rose outline-none" />
+
+    <label class="block text-sm font-medium text-gray-700 mb-1">URL da imagem (opcional)</label>
+    <input id="img" placeholder="Cole uma URL ou deixe em branco" class="w-full p-3 border rounded-lg mb-3 focus:ring-2 focus:ring-rose outline-none" />
+    <label class="block text-sm font-medium text-gray-700 mb-1">Ou enviar arquivo de imagem</label>
+    <input id="img-file" type="file" accept="image/*" class="w-full mb-3" />
+    <div id="img-preview-container" class="mb-3 hidden">
+      <p class="text-sm text-gray-600 mb-2">Preview da imagem selecionada:</p>
+      <img id="img-preview" class="img-preview" src="#" alt="Preview" />
+    </div>
+
+    <textarea id="descricao" placeholder="Descrição (opcional)" class="w-full p-3 border rounded-lg mb-3 focus:ring-2 focus:ring-rose outline-none" rows="3"></textarea>
+
+    <!-- Categoria, Estoque e Desconto -->
+    <div class="grid grid-cols-3 gap-3 mb-3">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Categoria</label>
+        <select id="categoria" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-rose outline-none">
+          <option value="todos">-- Selecione --</option>
+          <option value="brinquedos">Brinquedos</option>
+          <option value="utensilios">Utensílios para cozinha</option>
+          <option value="acessorios">Acessórios</option>
+          <option value="tecnologia">Tecnologia</option>
+          <option value="moda">Moda</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Estoque</label>
+        <input id="estoque" type="number" min="0" value="0" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-rose outline-none" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Desconto (%)</label>
+        <input id="desconto" type="number" min="0" max="100" value="0" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-rose outline-none" />
+      </div>
+    </div>
+
+    <div class="flex gap-3">
+      <button onclick="salvarProduto()" class="flex-1 btn-accent py-3 rounded-lg transition font-semibold">Salvar Produto</button>
+      <button onclick="cancelarEdicao()" id="btn-cancelar" class="hidden bg-gray-400 hover:bg-gray-500 text-white px-6 py-3 rounded-lg transition">Cancelar</button>
+    </div>
+  </div>
+
+  <div class="bg-white p-6 rounded-xl shadow">
+    <h4 class="font-bold mb-4 text-lg">Gerenciar Produtos (<span id="total-produtos">0</span>)</h4>
+    <div id="admin-lista" class="space-y-3"></div>
+    <div id="admin-vazio" class="text-center py-8 text-gray-400 hidden">
+      <i data-feather="package" class="mx-auto mb-3" size="48"></i>
+      <p>Nenhum produto cadastrado ainda</p>
+    </div>
+  </div>
+</section>
+
+<!-- Cart panel (floating) -->
+<div id="cart-panel" class="shadow-lg rounded-xl bg-white p-4">
+  <div class="flex justify-between items-center mb-3">
+    <h4 class="font-semibold">Carrinho</h4>
+    <div class="flex items-center gap-2">
+      <button onclick="clearCart()" class="text-sm text-red-600 hover:underline">Limpar</button>
+      <button onclick="toggleCart()" aria-label="Fechar carrinho" class="text-gray-500 hover:text-gray-700">
+        <i data-feather="x"></i>
+      </button>
+    </div>
+  </div>
+  <div id="cart-items" class="space-y-3 max-h-72 overflow-auto"></div>
+  <div id="cart-empty" class="cart-empty text-sm text-center py-6">Seu carrinho está vazio</div>
+  <div class="mt-3 border-t pt-3">
+    <div class="flex justify-between items-center mb-3">
+      <span class="font-semibold">Total</span>
+      <span id="cart-total" class="font-bold text-lg text-rose">R$ 0,00</span>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="sendCartViaWhatsApp()" class="flex-1 bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg font-semibold">Enviar no WhatsApp</button>
+      <button onclick="checkoutLocal()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="py-8 mt-12">
+  <div class="container mx-auto px-4 text-center">
+    <h3 class="text-xl font-bold text-white mb-4">Ruth Variedades</h3>
+    <div class="flex justify-center items-center gap-2 mb-2">
+      <i data-feather="map-pin" size="16"></i>
+      <p>Rua dos Pardais, 34 – Sumaré/SP</p>
+    </div>
+    <div class="flex justify-center items-center gap-2 mb-4">
+      <i data-feather="phone" size="16"></i>
+      <p>(19) 99565-1132</p>
+    </div>
+    <div class="border-t border-gray-700 pt-4 mt-4">
+      <p class="text-sm text-gray-400">© 2026 Ruth Variedades - Todos os direitos reservados</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* === Configuração (client-side password: uso local/testes) === */
+const SENHA_ADM = 'Rumaliketh5689'
+let editIndex = null
+let todosProdutos = []
+let lastUploadedDataURL = null
+const CART_STORAGE_KEY = 'carrinho_vitrine'
+const MAX_UPLOAD_BYTES = 1.5 * 1024 * 1024 // 1.5 MB limite
+
+/* Categories */
+const CATEGORIES = [
+  { key: 'todos', label: 'Todos' },
+  { key: 'brinquedos', label: 'Brinquedos' },
+  { key: 'utensilios', label: 'Utensílios para cozinha' },
+  { key: 'acessorios', label: 'Acessórios' },
+  { key: 'tecnologia', label: 'Tecnologia' },
+  { key: 'moda', label: 'Moda' }
+]
+let selectedCategory = 'todos' // default filter
+
+/* Helpers */
+function escapeHTML (str) {
+  if (str === undefined || str === null) return ''
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/`/g, '&#96;')
+}
+function formatPriceBR(value) {
+  return 'R$ ' + value.toFixed(2).replace('.', ',')
+}
+function parsePriceToNumber(priceStr) {
+  if (!priceStr) return 0
+  const cleaned = priceStr.replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.')
+  const n = parseFloat(cleaned)
+  return isNaN(n) ? 0 : n
+}
+function applyDiscount(priceStr, discountPercent) {
+  const n = parsePriceToNumber(priceStr)
+  const disc = Number(discountPercent) || 0
+  return n * (1 - Math.max(0, Math.min(100, disc)) / 100)
+}
+
+/* Load products and cart */
+try { todosProdutos = JSON.parse(localStorage.getItem('produtos')) || [] } catch (e) { todosProdutos = [] }
+let cart = []
+try { cart = JSON.parse(localStorage.getItem(CART_STORAGE_KEY)) || [] } catch (e) { cart = [] }
+
+/* Default products (with category) */
+if (todosProdutos.length === 0) {
+  todosProdutos = [
+    { nome: 'Kit Utensílios de Cozinha', preco: 'R$ 45,90', img: 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=400', descricao: 'Kit completo com colheres, espátulas e pegadores', estoque: 10, desconto: 0, categoria: 'utensilios' },
+    { nome: 'Urso Pelúcia', preco: 'R$ 39,90', img: 'https://images.unsplash.com/photo-1526403224743-44d4e3e8c3f2?w=400', descricao: 'Ursinho macio', estoque: 5, desconto: 10, categoria: 'brinquedos' }
+  ]
+  localStorage.setItem('produtos', JSON.stringify(todosProdutos))
+}
+
+/* DOM refs */
+const vitrine = document.getElementById('lista-produtos')
+const adminLista = document.getElementById('admin-lista')
+const imgFileInput = document.getElementById('img-file')
+const imgPreviewContainer = document.getElementById('img-preview-container')
+const imgPreview = document.getElementById('img-preview')
+const imgUrlInput = document.getElementById('img')
+const cartButton = document.getElementById('cart-button')
+const cartCountSpan = document.getElementById('cart-count')
+const cartPanel = document.getElementById('cart-panel')
+const cartItemsContainer = document.getElementById('cart-items')
+const cartEmpty = document.getElementById('cart-empty')
+const cartTotalSpan = document.getElementById('cart-total')
+const categoryFiltersDiv = document.getElementById('category-filters')
+
+/* File upload handling */
+if (imgFileInput) {
+  imgFileInput.addEventListener('change', function (ev) {
+    const file = ev.target.files && ev.target.files[0]
+    if (!file) { lastUploadedDataURL = null; imgPreviewContainer.classList.add('hidden'); imgPreview.src = '#'; return }
+    if (file.size > MAX_UPLOAD_BYTES) { alert('Arquivo muito grande. Limite: ' + Math.round(MAX_UPLOAD_BYTES/1024/1024*10)/10 + ' MB'); imgFileInput.value=''; lastUploadedDataURL=null; imgPreviewContainer.classList.add('hidden'); imgPreview.src='#'; return }
+    const reader = new FileReader()
+    reader.onload = function (e) {
+      lastUploadedDataURL = e.target.result
+      imgPreview.src = lastUploadedDataURL
+      imgPreviewContainer.classList.remove('hidden')
+      imgUrlInput.value = lastUploadedDataURL
+    }
+    reader.readAsDataURL(file)
+  })
+}
+
+/* Render category filters */
+function renderCategoryFilters() {
+  if (!categoryFiltersDiv) return
+  categoryFiltersDiv.innerHTML = ''
+  CATEGORIES.forEach(cat => {
+    const btn = document.createElement('button')
+    btn.textContent = cat.label
+    btn.className = (selectedCategory === cat.key) ? 'active' : ''
+    btn.onclick = () => { setCategoryFilter(cat.key) }
+    btn.setAttribute('data-key', cat.key)
+    categoryFiltersDiv.appendChild(btn)
+  })
+}
+
+/* Set category filter */
+function setCategoryFilter(key) {
+  selectedCategory = key || 'todos'
+  Array.from(categoryFiltersDiv.children).forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-key') === selectedCategory)
+  })
+  filtrarProdutos()
+}
+
+/* Render vitrine */
+function renderVitrine(produtos = todosProdutos) {
+  vitrine.innerHTML = ''
+  const semResultados = document.getElementById('sem-resultados')
+  if (produtos.length === 0) { semResultados.classList.remove('hidden'); vitrine.classList.add('hidden'); return }
+  semResultados.classList.add('hidden'); vitrine.classList.remove('hidden')
+
+  produtos.forEach((p, index) => {
+    const card = document.createElement('div')
+    card.className = 'bg-white rounded-xl shadow produto-card fade-in'
+    const nomeEsc = escapeHTML(p.nome)
+    const precoEsc = escapeHTML(p.preco)
+    const descEsc = escapeHTML(p.descricao || '')
+    const imgEsc = escapeHTML(p.img || '')
+    const estoque = Number(p.estoque || 0)
+    const desconto = Number(p.desconto || 0)
+    const categoriaKey = p.categoria || 'todos'
+    const categoriaLabel = (CATEGORIES.find(c=>c.key===categoriaKey) || {label:'Sem categoria'}).label
+    const precoNum = parsePriceToNumber(p.preco)
+    const precoComDesconto = applyDiscount(p.preco, desconto)
+    const precoComDescontoStr = formatPriceBR(precoComDesconto)
+    const precoOriginalStr = formatPriceBR(precoNum)
+    const estoqueHtml = estoque > 0 ? `<span class="badge-stock bg-green-100 text-green-800">Em estoque: ${estoque}</span>` : `<span class="badge-stock bg-red-100 text-red-800">Esgotado</span>`
+    const addDisabledAttr = estoque <= 0 ? 'disabled style="opacity:0.6;cursor:not-allowed;"' : ''
+
+    card.innerHTML = `
+      <img src="${imgEsc}" alt="${nomeEsc}" class="w-full h-48 object-cover rounded-t-xl" onerror="this.src='https://via.placeholder.com/400x300?text=Imagem+Indispon%C3%ADvel'" />
+      <div class="p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h4 class="font-semibold text-lg">${nomeEsc}</h4>
+          <span class="badge-category">${escapeHTML(categoriaLabel)}</span>
+        </div>
+        ${descEsc ? `<p class="text-gray-600 text-sm mb-3">${descEsc}</p>` : ''}
+        <div class="mb-2">
+          ${desconto > 0 ? `<div><span class="text-sm text-gray-500 line-through mr-2">${precoOriginalStr}</span><span class="text-rose font-bold text-xl">${precoComDescontoStr}</span> <span class="text-sm text-gray-500 ml-2">(${desconto}% off)</span></div>` : `<div class="text-rose font-bold text-xl">${precoOriginalStr}</div>`}
+        </div>
+        <div class="mb-3">${estoqueHtml}</div>
+        <div class="flex gap-2">
+          <a href="https://wa.me/5519995651132?text=${encodeURIComponent(`Olá! Tenho interesse no produto: *${p.nome}* no valor de ${desconto>0?precoComDescontoStr:precoOriginalStr}`)}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center bg-rose hover:bg-rose-dark text-white py-2 rounded-lg transition font-semibold">
+            <i data-feather="message-circle" class="inline" size="16"></i> Comprar (1)
+          </a>
+          <button onclick="addToCart(${index})" class="bg-rose hover:bg-rose-dark text-white px-4 py-2 rounded-lg transition font-semibold" aria-label="Adicionar ao carrinho" ${addDisabledAttr}>
+            <i data-feather="plus" class="inline" size="16"></i> Adicionar
+          </button>
+        </div>
+      </div>
+    `
+    vitrine.appendChild(card)
+  })
+
+  if (window.feather && feather.replace) feather.replace()
+}
+
+/* Search + category */
+function filtrarProdutos() {
+  const busca = (document.getElementById('busca')?.value || '').toLowerCase()
+  const filtrados = todosProdutos.filter(p => {
+    const textMatch = p.nome.toLowerCase().includes(busca) || (p.descricao && p.descricao.toLowerCase().includes(busca))
+    const categoryMatch = (selectedCategory === 'todos') || (p.categoria === selectedCategory)
+    return textMatch && categoryMatch
+  })
+  renderVitrine(filtrados)
+}
+
+/* Admin render */
+function renderAdmin() {
+  if (!adminLista) return
+  adminLista.innerHTML = ''
+  const adminVazio = document.getElementById('admin-vazio')
+  document.getElementById('total-produtos').textContent = todosProdutos.length
+
+  if (todosProdutos.length === 0) { adminVazio.classList.remove('hidden'); return }
+  adminVazio.classList.add('hidden')
+
+  todosProdutos.forEach((p, i) => {
+    const item = document.createElement('div')
+    item.className = 'flex justify-between items-center bg-gray-50 p-4 rounded-lg border hover:border-rose-300 transition'
+    const estoque = Number(p.estoque || 0)
+    const desconto = Number(p.desconto || 0)
+    const categoriaLabel = (CATEGORIES.find(c=>c.key===p.categoria) || {label:'Sem categoria'}).label
+    item.innerHTML = `
+      <div class="flex items-center gap-3 flex-1">
+        <img src="${escapeHTML(p.img)}" class="w-16 h-16 object-cover rounded" onerror="this.src='https://via.placeholder.com/100'" />
+        <div>
+          <span class="font-semibold block">${escapeHTML(p.nome)}</span>
+          <span class="text-rose text-sm">${escapeHTML(p.preco)} ${desconto>0?`• ${desconto}% off`:''} • Estoque: ${estoque} • ${escapeHTML(categoriaLabel)}</span>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="editarProduto(${i})" class="bg-rose hover:bg-rose-dark text-white px-4 py-2 rounded transition"><i data-feather="edit" size="16"></i></button>
+        <button onclick="excluirProduto(${i})" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded transition"><i data-feather="trash-2" size="16"></i></button>
+        <button onclick="addToCart(${i})" class="bg-rose hover:bg-rose-dark text-white px-3 py-2 rounded transition" title="Adicionar ao carrinho"><i data-feather="plus" size="16"></i></button>
+      </div>
+    `
+    adminLista.appendChild(item)
+  })
+
+  if (window.feather && feather.replace) feather.replace()
+}
+
+/* Admin CRUD */
+function salvarProduto() {
+  const nome = document.getElementById('nome').value.trim()
+  const preco = document.getElementById('preco').value.trim()
+  const imgValue = document.getElementById('img').value.trim()
+  const descricao = document.getElementById('descricao').value.trim()
+  const estoqueVal = Number(document.getElementById('estoque').value)
+  const descontoVal = Number(document.getElementById('desconto').value)
+  const categoriaVal = document.getElementById('categoria').value || 'todos'
+
+  if (!nome || !preco || !imgValue) { alert('⚠️ Preencha pelo menos Nome, Preço e uma imagem (URL ou upload)'); return }
+  if (!Number.isFinite(estoqueVal) || estoqueVal < 0) { alert('⚠️ Estoque deve ser um número inteiro >= 0'); return }
+  if (!Number.isFinite(descontoVal) || descontoVal < 0 || descontoVal > 100) { alert('⚠️ Desconto deve estar entre 0 e 100'); return }
+  if (!CATEGORIES.find(c=>c.key===categoriaVal)) { alert('⚠️ Categoria inválida'); return }
+
+  const produto = { nome, preco, img: imgValue, estoque: Math.floor(estoqueVal), desconto: descontoVal, categoria: categoriaVal }
+  if (descricao) produto.descricao = descricao
+
+  if (editIndex !== null) {
+    todosProdutos[editIndex] = produto
+    editIndex = null
+  } else {
+    todosProdutos.push(produto)
+  }
+
+  localStorage.setItem('produtos', JSON.stringify(todosProdutos))
+  limparForm()
+  renderVitrine()
+  renderAdmin()
+  alert('✅ Produto salvo com sucesso!')
+}
+
+function editarProduto(i) {
+  const p = todosProdutos[i]
+  document.getElementById('nome').value = p.nome
+  document.getElementById('preco').value = p.preco
+  document.getElementById('img').value = p.img || ''
+  document.getElementById('descricao').value = p.descricao || ''
+  document.getElementById('estoque').value = Number(p.estoque || 0)
+  document.getElementById('desconto').value = Number(p.desconto || 0)
+  document.getElementById('categoria').value = p.categoria || 'todos'
+  document.getElementById('form-title').textContent = 'Editar Produto'
+  document.getElementById('btn-cancelar').classList.remove('hidden')
+  editIndex = i
+  if (p.img && p.img.startsWith('data:')) { imgPreview.src = p.img; imgPreviewContainer.classList.remove('hidden') } else { imgPreview.src = '#'; imgPreviewContainer.classList.add('hidden') }
+  window.scrollTo({ top: document.getElementById('admin').offsetTop - 100, behavior: 'smooth' })
+}
+
+function cancelarEdicao() { limparForm(); editIndex = null; lastUploadedDataURL = null }
+
+function excluirProduto(i) {
+  if (!confirm(`🗑️ Tem certeza que deseja excluir "${todosProdutos[i].nome}"?`)) return
+  todosProdutos.splice(i, 1)
+  localStorage.setItem('produtos', JSON.stringify(todosProdutos))
+  renderVitrine()
+  renderAdmin()
+  alert('✅ Produto excluído com sucesso!')
+}
+
+function limparForm() {
+  document.getElementById('nome').value = ''
+  document.getElementById('preco').value = ''
+  document.getElementById('img').value = ''
+  document.getElementById('img-file').value = ''
+  document.getElementById('descricao').value = ''
+  document.getElementById('estoque').value = 0
+  document.getElementById('desconto').value = 0
+  document.getElementById('categoria').value = 'todos'
+  document.getElementById('form-title').textContent = 'Adicionar Novo Produto'
+  document.getElementById('btn-cancelar').classList.add('hidden')
+  imgPreview.src = '#'
+  imgPreviewContainer.classList.add('hidden')
+  lastUploadedDataURL = null
+}
+
+/* Admin login */
+function loginADM() {
+  const senha = document.getElementById('senha').value
+  if (senha === SENHA_ADM) {
+    document.getElementById('admin').classList.remove('hidden')
+    document.getElementById('login').classList.add('hidden')
+    renderAdmin()
+    window.scrollTo({ top: document.getElementById('admin').offsetTop - 100, behavior: 'smooth' })
+  } else { alert('❌ Senha incorreta!'); document.getElementById('senha').value = '' }
+}
+function sairADM() {
+  if (confirm('Deseja sair da área administrativa?')) {
+    document.getElementById('admin').classList.add('hidden')
+    document.getElementById('login').classList.remove('hidden')
+    document.getElementById('senha').value = ''
+    limparForm()
+  }
+}
+
+/* CART MANAGEMENT with stock awareness (unchanged) */
+function saveCart() { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart)); updateCartCount() }
+function updateCartCount() { const count = cart.reduce((s, it) => s + (it.quantity || 1), 0); cartCountSpan.textContent = count }
+function addToCart(productIndex) {
+  const p = todosProdutos[productIndex]
+  if (!p) return
+  const estoque = Number(p.estoque || 0)
+  if (estoque <= 0) { alert('Produto esgotado'); return }
+  const existingIndex = cart.findIndex(it => it.name === p.nome && it.price === p.preco && it.img === p.img)
+  if (existingIndex >= 0) {
+    const currentQty = cart[existingIndex].quantity || 1
+    if (currentQty + 1 > estoque) { alert('Quantidade ultrapassa estoque disponível'); return }
+    cart[existingIndex].quantity = currentQty + 1
+  } else {
+    cart.push({ name: p.nome, price: p.preco, img: p.img, quantity: 1 })
+  }
+  saveCart()
+  renderCart()
+  cartPanel.classList.add('open')
+}
+function toggleCart() { cartPanel.classList.toggle('open') }
+function renderCart() {
+  cartItemsContainer.innerHTML = ''
+  if (!cart || cart.length === 0) {
+    cartEmpty.style.display = 'block'
+    cartItemsContainer.style.display = 'none'
+    cartTotalSpan.textContent = formatPriceBR(0)
+    updateCartCount()
+    return
+  }
+  cartEmpty.style.display = 'none'
+  cartItemsContainer.style.display = 'block'
+  let total = 0
+  cart.forEach((it, idx) => {
+    const unit = parsePriceToNumber(it.price)
+    const qty = it.quantity || 1
+    total += unit * qty
+    const product = todosProdutos.find(p => p.nome === it.name && p.preco === it.price && p.img === it.img)
+    const estoque = product ? Number(product.estoque || 0) : 0
+    const disablePlus = (qty >= estoque)
+    const div = document.createElement('div')
+    div.className = 'cart-item flex items-center gap-3'
+    div.innerHTML = `
+      <img src="${escapeHTML(it.img || '')}" onerror="this.src='https://via.placeholder.com/100'" alt="${escapeHTML(it.name)}" />
+      <div class="flex-1">
+        <div class="flex justify-between items-start">
+          <div>
+            <div class="font-semibold">${escapeHTML(it.name)}</div>
+            <div class="text-sm text-gray-600">${escapeHTML(it.price)}</div>
+          </div>
+          <div class="text-sm font-semibold">${formatPriceBR(unit * qty)}</div>
+        </div>
+        <div class="mt-2 flex items-center gap-2">
+          <button class="qty-btn bg-gray-100" onclick="changeQuantity(${idx}, -1)" aria-label="Diminuir quantidade">-</button>
+          <div class="px-2">${qty}</div>
+          <button class="qty-btn bg-gray-100" onclick="changeQuantity(${idx}, 1)" aria-label="Aumentar quantidade" ${disablePlus ? 'disabled style="opacity:0.6;cursor:not-allowed;"' : ''}>+</button>
+          <button class="ml-3 text-sm text-red-600" onclick="removeFromCart(${idx})">Remover</button>
+          <div class="ml-3 text-sm text-gray-500">Estoque: ${estoque}</div>
+        </div>
+      </div>
+    `
+    cartItemsContainer.appendChild(div)
+  })
+  cartTotalSpan.textContent = formatPriceBR(total)
+  updateCartCount()
+}
+function changeQuantity(idx, delta) {
+  if (!cart[idx]) return
+  const item = cart[idx]
+  const product = todosProdutos.find(p => p.nome === item.name && p.preco === item.price && p.img === item.img)
+  const estoque = product ? Number(product.estoque || 0) : 0
+  const newQty = Math.max(1, (item.quantity || 1) + delta)
+  if (newQty > estoque) { alert('Quantidade ultrapassa estoque disponível'); return }
+  cart[idx].quantity = newQty
+  saveCart()
+  renderCart()
+}
+function removeFromCart(idx) { if (!cart[idx]) return; cart.splice(idx,1); saveCart(); renderCart() }
+function clearCart() { if (!cart.length) return; if (!confirm('Deseja limpar o carrinho?')) return; cart = []; saveCart(); renderCart() }
+
+/* Compose message and optionally reduce stock */
+function sendCartViaWhatsApp() {
+  if (!cart || cart.length === 0) { alert('Seu carrinho está vazio.'); return }
+  for (const it of cart) {
+    const product = todosProdutos.find(p => p.nome === it.name && p.preco === it.price && p.img === it.img)
+    const estoque = product ? Number(product.estoque || 0) : 0
+    if (it.quantity > estoque) { alert(`Quantidade do item "${it.name}" ultrapassa o estoque disponível (${estoque}). Ajuste no carrinho.`); return }
+  }
+
+  let lines = []
+  lines.push('Olá! Gostaria de comprar os seguintes itens:')
+  let total = 0
+  cart.forEach(it => {
+    const unit = parsePriceToNumber(it.price)
+    const qty = it.quantity || 1
+    const subtotal = unit * qty
+    total += subtotal
+    lines.push(`- ${it.name} x${qty} — ${formatPriceBR(subtotal)} (${it.price} cada)`)
+  })
+  lines.push('')
+  lines.push(`Total: ${formatPriceBR(total)}`)
+  lines.push('')
+  lines.push('Podem confirmar disponibilidade e formas de pagamento? Obrigado!')
+  const text = lines.join('\n')
+  const wa = 'https://wa.me/5519995651132?text=' + encodeURIComponent(text)
+
+  if (confirm('Deseja reduzir o estoque dos itens enviados (sim = reduzir, não = manter)?')) {
+    cart.forEach(it => {
+      const idx = todosProdutos.findIndex(p => p.nome === it.name && p.preco === it.price && p.img === it.img)
+      if (idx >= 0) {
+        const currentStock = Number(todosProdutos[idx].estoque || 0)
+        todosProdutos[idx].estoque = Math.max(0, currentStock - (it.quantity || 1))
+      }
+    })
+    localStorage.setItem('produtos', JSON.stringify(todosProdutos))
+    renderVitrine()
+    renderAdmin()
+  }
+
+  window.open(wa, '_blank', 'noopener')
+}
+
+/* checkoutLocal */
+function checkoutLocal() { cartPanel.classList.remove('open') }
+
+/* Initialization */
+document.addEventListener('DOMContentLoaded', function () {
+  renderCategoryFilters()
+  renderVitrine()
+  renderCart()
+  renderAdmin()
+  if (window.feather && feather.replace) feather.replace()
+  cartButton.addEventListener('click', toggleCart)
+  const s = document.getElementById('senha'); if (s) s.focus()
+})
+
+/* Persist cart when window unload */
+window.addEventListener('beforeunload', () => { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart)) })
+</script>
+
+</body>
+</html>
